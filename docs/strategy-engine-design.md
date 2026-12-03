@@ -192,3 +192,11 @@ approximate. OTC payout must be supplied as historically observed data, not
 today's payout copied backward. The caller must supply a signal function that
 uses only closed candles and correct market-specific strategy rules. This is
 a research simulator, not broker execution and not evidence of profitability.
+
+
+## Strategy comparison (research-only)
+- Compare strategies only within the same market, instrument, regime, timeframe, and expiry cohort.
+- OTC and Forex remain strictly partitioned.
+- A strategy is labelled EDGE_CANDIDATE only when the resolved sample threshold is met and observed expectancy is positive; otherwise it is NO_POSITIVE_EDGE or INSUFFICIENT_SAMPLE.
+- The comparison utility does not select or activate a strategy. Positive historical expectancy is a candidate for further out-of-sample review, not proof of predictive edge.
+- Compare versions separately. Do not combine results across different instruments, regimes, timeframes, or OTC expiries.
