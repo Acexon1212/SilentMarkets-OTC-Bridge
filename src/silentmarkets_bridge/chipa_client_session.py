@@ -35,6 +35,7 @@ class ChipaReadOnlyClientSession:
         self._market_type = market_type
         self._pair = pair.strip()
         self._started = False
+        self._tick_callback = self._on_tick
         self.received_events = 0
         self.stored_ticks = 0
         self.rejected_events = 0
@@ -55,13 +56,13 @@ class ChipaReadOnlyClientSession:
         if self._started:
             raise RuntimeError("session is already started")
 
-        self._client.register_callback(1, self._on_tick)
+        self._client.register_callback(1, self._tick_callback)
         try:
             await self._client.start()
             await self._client.market.subscribe_ticks(self._pair)
             self._started = True
         except Exception:
-            self._client.unregister_callback(1, self._on_tick)
+            self._client.unregister_callback(1, self._tick_callback)
             try:
                 await self._client.stop()
             except Exception:
