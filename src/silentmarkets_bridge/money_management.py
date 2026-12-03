@@ -25,6 +25,8 @@ SIMULATION_ONLY = {
 class MoneyManagementConfig:
     """Explicitly user-configured limits for one market type only."""
     market_type: str
+    currency: str = "USD"
+    account_mode: str = "DEMO"
     method: str = "FIXED_STAKE"
     fixed_stake: float = 1.0
     risk_percent: float = 1.0
@@ -71,6 +73,10 @@ def plan_stake(config: MoneyManagementConfig, state: MoneyManagementState) -> St
     """
     if config.market_type not in MARKET_TYPES:
         raise ValueError("market_type must be explicitly OTC or FOREX")
+    if config.currency not in {"USD", "NGN"}:
+        raise ValueError("currency must be USD or NGN")
+    if config.account_mode not in {"DEMO", "LIVE"}:
+        raise ValueError("account_mode must be DEMO or LIVE")
     if config.method not in {
         "FIXED_STAKE", "PERCENTAGE_RISK", "ANTI_MARTINGALE", "PAROLI",
         "COMPOUNDING", "MARTINGALE", "FIBONACCI", "D_ALEMBERT", "RECOVERY",
@@ -104,6 +110,13 @@ def plan_stake(config: MoneyManagementConfig, state: MoneyManagementState) -> St
 
     method = config.method
     simulation_only = method in SIMULATION_ONLY
+    if config.account_mode == "LIVE":
+        return StakePlan(
+            "LIVE_DISABLED", config.market_type, method, None,
+            ("live execution is not implemented or authorized in this version",),
+            True,
+            "LIVE is selected as a preference only. No broker account access or order placement occurs.",
+        )
     reasons: list[str] = []
 
     if state.daily_net_pnl <= -config.daily_loss_limit:
@@ -188,6 +201,10 @@ def update_stake_settings(
     updated = replace(config, **changes)
     if updated.market_type not in MARKET_TYPES:
         raise ValueError("market_type must be explicitly OTC or FOREX")
+    if updated.currency not in {"USD", "NGN"}:
+        raise ValueError("currency must be USD or NGN")
+    if updated.account_mode not in {"DEMO", "LIVE"}:
+        raise ValueError("account_mode must be DEMO or LIVE")
     _finite_positive("max_stake", updated.max_stake)
     _finite_positive("max_instrument_exposure", updated.max_instrument_exposure)
     _finite_positive("daily_loss_limit", updated.daily_loss_limit)
@@ -202,3 +219,10 @@ def update_stake_settings(
     if updated.max_stake > updated.max_instrument_exposure:
         raise ValueError("max_stake cannot exceed max_instrument_exposure")
     return updated
+
+
+def set_account_mode(config: MoneyManagementConfig, mode: str) -> MoneyManagementConfig:
+    """Set the requested account mode; LIVE remains execution-locked."""
+    if mode not in {"DEMO", "LIVE"}:
+        raise ValueError("account mode must be DEMO or LIVE")
+    return replace(config, account_mode=mode)
