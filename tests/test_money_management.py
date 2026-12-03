@@ -1,7 +1,8 @@
 import unittest
 
 from silentmarkets_bridge.money_management import (
-    MoneyManagementConfig, MoneyManagementState, plan_stake,\n    update_stake_settings, set_account_mode,
+    MoneyManagementConfig, MoneyManagementState, plan_stake,
+    update_stake_settings, set_account_mode,
 )
 
 
