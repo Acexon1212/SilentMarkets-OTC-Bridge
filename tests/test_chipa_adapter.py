@@ -3,12 +3,13 @@
 import json
 import tempfile
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from silentmarkets_bridge.chipa_adapter import ChipaMarketDataAdapter
 from silentmarkets_bridge.models import MarketType
 from silentmarkets_bridge.storage import JsonlMarketStore
+from silentmarkets_bridge.candle_quality import CandleQualityGate
 
 
 class ChipaMarketDataAdapterTests(unittest.TestCase):
@@ -64,6 +65,19 @@ class ChipaMarketDataAdapterTests(unittest.TestCase):
                 low=0.9,
                 close=1.1,
             )
+
+
+    def test_candle_quality_gate_rejects_unfinished_candle_before_storage(self):
+        gate = CandleQualityGate()
+        with self.assertRaisesRegex(ValueError, "unfinished"):
+            self.adapter.ingest_candle(
+                market_type=MarketType.FOREX, symbol="EURUSD",
+                timestamp=datetime(2026, 12, 3, 10, 5, tzinfo=timezone.utc),
+                open=1.0, high=1.2, low=0.9, close=1.1,
+                quality_gate=gate, timeframe_seconds=60,
+                received_at=datetime(2026, 12, 3, 10, 5, tzinfo=timezone.utc),
+            )
+        self.assertFalse((self.root / "forex").exists())
 
     def test_non_finite_tick_is_rejected(self):
         with self.assertRaises(ValueError):
