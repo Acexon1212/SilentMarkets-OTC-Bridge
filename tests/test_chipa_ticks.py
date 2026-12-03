@@ -4,11 +4,13 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from datetime import datetime, timezone
 
 from silentmarkets_bridge.chipa_adapter import ChipaMarketDataAdapter
 from silentmarkets_bridge.chipa_ticks import ingest_tick_event
 from silentmarkets_bridge.models import MarketType
 from silentmarkets_bridge.storage import JsonlMarketStore
+from silentmarkets_bridge.tick_quality import TickQualityGate
 
 
 class ChipaTickEventTests(unittest.TestCase):
@@ -32,6 +34,20 @@ class ChipaTickEventTests(unittest.TestCase):
         self.assertEqual(record["symbol"], "EURUSD")
         self.assertEqual(record["values"]["price"], 1.0825)
         self.assertEqual(record["timestamp"], "2026-12-03T00:00:00+00:00")
+
+
+    def test_quality_gate_rejects_duplicate_event_tick(self):
+        gate = TickQualityGate()
+        message = {"e": 1, "d": [{"p": "EURUSD", "q": 1.0825, "t": 1796291400}]}
+        received = datetime(2026, 12, 3, 9, 50, tzinfo=timezone.utc)
+        self.assertEqual(
+            ingest_tick_event(message, adapter=self.adapter, market_type=MarketType.FOREX,
+                              quality_gate=gate, received_at=received),
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            ingest_tick_event(message, adapter=self.adapter, market_type=MarketType.FOREX,
+                              quality_gate=gate, received_at=received)
 
     def test_rejects_wrong_event_code(self):
         with self.assertRaises(ValueError):
