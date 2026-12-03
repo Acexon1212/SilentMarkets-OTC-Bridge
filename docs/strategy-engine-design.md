@@ -134,3 +134,17 @@ target ratio.
 All thresholds are configurable research hypotheses. Validate them by
 instrument and market type using clean out-of-sample data before considering
 any live application.
+
+
+## Offline performance and chronological evaluation engine
+
+The initial `performance_engine.py` module accepts explicit, already-resolved trade records and calculates isolated OTC and Forex reports. It does not create trades, retrieve broker outcomes, or execute orders.
+
+- OTC wins use the supplied payout rate: profit = stake × payout rate; losses = −stake.
+- Forex resolved outcomes require caller-supplied net P&L after spread, commission, and slippage. The engine does not invent these costs.
+- VOID and UNRESOLVED outcomes remain separately counted and are excluded from win-rate and expectancy denominators.
+- Reports include resolved sample size status, win rate, net P&L, expectancy, average win/loss, profit factor, maximum drawdown, and maximum losing streak.
+- Results are partitioned by the explicitly requested market type. Future reporting should add filters for instrument, strategy/version, regime, timeframe, and OTC expiry.
+- Chronological split sorts records by timestamp and partitions train/test without random shuffling. It is a basic split utility, not yet a full rolling walk-forward runner.
+- A sample threshold is a reporting guard, not proof of statistical significance or a profitable edge.
+- Entry timing, signal generation, trade horizon, and overlap handling must be supplied by a future backtest harness. This module does not infer historical fills or claim no-lookahead performance by itself.
