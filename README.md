@@ -1,0 +1,63 @@
+# SilentMarkets OTC Bridge
+
+A small, account-free Python foundation for handling caller-provided market records while keeping OTC and regular Forex data in separate storage paths.
+
+**This project does not connect to Olymp Trade, verify OTC availability, collect live data, or place trades.**
+
+## Status and safety
+
+- The implemented behavior is explicit record validation and local JSON Lines storage.
+- Market category must be supplied explicitly as MarketType.OTC or MarketType.FOREX. The package does not infer a category from symbol names or provide a symbol list.
+- No broker endpoints, credentials, passwords, access tokens, network clients, or trade execution are part of this project.
+- PREFLIGHT_OK means the local Python package structure is importable; it is not evidence of broker connectivity or valid market data.
+- All sample records in tests are synthetic fixtures, not market observations.
+
+The unofficial ChipaDevTeam/OlympTradeAPI repository was reviewed but is not installed or used. Its published market code documents assumptions that have not been verified for this project, and the repository contains account-token examples. No account or live connection was used for this implementation.
+
+## Requirements and setup
+
+- Python 3.10 or newer.
+- No runtime dependencies.
+
+Create and activate a virtual environment, then install and test the package:
+
+    python -m venv .venv
+    python -m pip install -e .
+    python preflight.py
+    python -m unittest discover -s tests -v
+
+Preflight prints a JSON report. It exits nonzero when the interpreter, project files, or installed-package check fails. It performs no network requests.
+
+## Basic use
+
+Callers must supply records and explicitly classify them. This example demonstrates the interface only; it does not contain real market data:
+
+    from datetime import datetime, timezone
+    from silentmarkets_bridge import JsonlMarketStore, MarketRecord, MarketType
+
+    record = MarketRecord(
+        market_type=MarketType.OTC,  # Caller declaration; not verified by the package
+        symbol="your-verified-symbol",
+        timestamp=datetime.now(timezone.utc),
+        values={"example_field": "replace-with-validated-data"},
+    )
+    path = JsonlMarketStore("data").append(record)
+    print(path)  # data/otc/records.jsonl
+
+Forex records are written to data/forex/records.jsonl. Do not classify a symbol as OTC based on its spelling; only use a category after checking a trustworthy source. Keep credentials and unrelated sensitive data out of record values and logs.
+
+## Project layout
+
+    src/silentmarkets_bridge/  Record model and category-separated JSONL storage
+    tests/                     Account-free unittest suite using synthetic fixtures
+    .github/workflows/         CI install, preflight, and test workflow
+    preflight.py               Local, non-network environment/project checks
+    pyproject.toml             Installable project metadata (no runtime dependencies)
+
+## CI and test coverage
+
+GitHub Actions installs the package, runs preflight, and runs the standard-library unittest suite on pull requests, pushes to main, and manual dispatch. Tests cover explicit categories, timestamp and payload validation, separate OTC/Forex output files, and preflight's truthful status. No tests require an Olymp Trade account or contact a broker.
+
+## Not implemented yet
+
+A verified data source/adapter, live collector, source-specific parsing, scheduling, retention policy, and end-to-end data verification remain out of scope until the source and OTC classification can be established safely. This project intentionally has no trading functionality.
