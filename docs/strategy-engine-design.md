@@ -166,3 +166,29 @@ must be set based on the longest trade horizon / label overlap in the dataset.
 The functions do not generate signals, simulate fills, or settle historical
 contracts. Results remain dependent on the quality and provenance of supplied
 trade records.
+
+
+### Initial historical candle replay harness
+
+`src/silentmarkets_bridge/backtest_replay.py` adds a deterministic offline
+replay harness:
+- The signal callback receives only candles completed up to the current
+  decision candle; it cannot see later candles through the supplied argument.
+- Entries are modelled at the following candle's open, not the signal candle's
+  close.
+- OTC contracts settle against the close of the configured expiry candle using
+  an explicit payout rate. Exact ties are VOID; unavailable expiry history is
+  UNRESOLVED.
+- Forex uses the supplied invalidation level and a configured target in R
+  multiples. Stop is assumed first if stop and target are both touched in the
+  same OHLC candle, a conservative bar-data assumption.
+- Forex costs are explicit cash deductions per trade; the engine does not
+  estimate spread, commission, or slippage from missing data.
+- New entries are blocked while a simulated trade remains open.
+
+Limitations: OHLC bars cannot reveal the true intrabar path or quote-level
+fills. Forex stop/target ordering is therefore conservative but still
+approximate. OTC payout must be supplied as historically observed data, not
+today's payout copied backward. The caller must supply a signal function that
+uses only closed candles and correct market-specific strategy rules. This is
+a research simulator, not broker execution and not evidence of profitability.
