@@ -20,6 +20,23 @@ class RSIReversalTests(unittest.TestCase):
         result = evaluate_rsi_reversal(data)
         self.assertEqual(result.decision, "NO_TRADE")
 
+    def test_bullish_oversold_recovery_setup(self):
+        closes = list(range(100, 84, -1)) + [90]
+        data = [candle(v - 0.2, v + 0.2, v - 0.4, v) for v in closes]
+        data[-1] = candle(85.2, 90.2, 84.8, 90)
+        result = evaluate_rsi_reversal(data, period=3)
+        self.assertEqual(result.decision, "SETUP")
+        self.assertEqual(result.direction, "CALL")
+        self.assertEqual(result.entry_reference, "NEXT_TRADABLE_PRICE")
+
+    def test_bearish_overbought_rejection_setup(self):
+        closes = list(range(100, 116)) + [110]
+        data = [candle(v + 0.2, v + 0.4, v - 0.2, v) for v in closes]
+        data[-1] = candle(115.2, 115.4, 109.8, 110)
+        result = evaluate_rsi_reversal(data, period=3)
+        self.assertEqual(result.decision, "SETUP")
+        self.assertEqual(result.direction, "PUT")
+
     def test_invalid_ohlc_rejected(self):
         data = [candle(10, 11, 9, 10)] * 20
         data[-1] = candle(10, 9, 8, 10)
