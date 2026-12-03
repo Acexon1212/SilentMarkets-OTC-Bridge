@@ -13,6 +13,7 @@ from typing import Any, Mapping
 
 from .chipa_adapter import ChipaMarketDataAdapter
 from .models import MarketType
+from .tick_quality import TickQualityGate
 
 
 TICK_EVENT_CODE = 1
@@ -23,6 +24,8 @@ def ingest_tick_event(
     *,
     adapter: ChipaMarketDataAdapter,
     market_type: MarketType,
+    quality_gate: TickQualityGate | None = None,
+    received_at: datetime | None = None,
 ) -> int:
     """Validate and store ticks from one observed event-1 message.
 
@@ -65,6 +68,15 @@ def ingest_tick_event(
             observed_at = datetime.fromtimestamp(float(timestamp), tz=timezone.utc)
         except (OverflowError, OSError, ValueError) as exc:
             raise ValueError(f"tick {index} timestamp is out of range") from exc
+
+        if quality_gate is not None:
+            quality_gate.accept(
+                market_type=market_type,
+                symbol=symbol,
+                timestamp=observed_at,
+                price=float(price),
+                received_at=received_at,
+            )
 
         adapter.ingest_tick(
             market_type=market_type,
