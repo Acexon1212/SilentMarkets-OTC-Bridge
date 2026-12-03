@@ -1,0 +1,86 @@
+# SilentMarkets strategy engine (design contract)
+
+## Goal
+
+SilentMarkets must support both automatic strategy selection and user-controlled strategy selection. Strategy selection is part of analysis only; this document does not enable trade execution.
+
+## Separate market engines
+
+Keep two independent strategy profiles and performance ledgers:
+
+- **FTT / OTC:** CALL, PUT, or NO TRADE; supported expiry windows are 30s, 1m, 2m, 3m, 5m, 10m, and 15m. OTC data and outcomes must never be mixed with regular Forex data.
+- **Forex:** BUY, SELL, or NO TRADE; analyse 15m and 1h entry context with 4h higher-timeframe context.
+
+Do not assume OTC prices or outcomes can be validated by ordinary Forex feeds.
+
+## Strategy library
+
+The initial selectable library should include:
+
+1. Trend Following
+2. Support and Resistance
+3. RSI Reversal
+4. Bollinger Bands
+5. MACD Momentum
+
+Each strategy must expose its own explicit entry conditions, invalidation conditions, timeframe requirements, and reasons to abstain. Indicators are evidence, not standalone guarantees. A strategy must return NO TRADE when its required data is stale, incomplete, contradictory, or outside its tested conditions.
+
+## Market-regime awareness
+
+Before selecting a strategy, classify the current market regime using validated candles and features such as trend strength/direction, volatility, range/choppiness, momentum, and volume where the source genuinely supplies it.
+
+The selector may rank strategies by their measured performance in the matching regime, market type, instrument, and timeframe. Example mappings are hypotheses to test, not hard-coded promises:
+
+- Clear directional trend: evaluate Trend Following and MACD Momentum.
+- Range-bound conditions: evaluate Support and Resistance and Bollinger Bands.
+- Potential momentum exhaustion: evaluate RSI Reversal only with confirmation and strict invalidation.
+- Unclear, unstable, or conflicting conditions: NO TRADE.
+
+Regime labels must include an uncertainty/insufficient-data state. Never force a strategy choice just because one is available.
+
+## Performance-based adaptation
+
+Track outcomes separately by market type, instrument, strategy, regime, timeframe, and (for FTT) expiry. Store the signal timestamp, decision inputs, strategy version, entry reference, expiry/exit result, and whether the outcome was a win, loss, or unresolved. Avoid double-counting overlapping or duplicate signals.
+
+Display at least:
+
+- wins, losses, unresolved outcomes, and total resolved sample size;
+- win rate with sample size (not win rate alone);
+- average return / payout-adjusted expectancy where reliable outcome and payout data exist;
+- recent rolling performance and longer-term performance;
+- performance by market regime and timeframe;
+- drawdown / losing streak diagnostics.
+
+Adaptation safeguards:
+
+- Do not rank or switch strategies using a tiny sample. Configure a minimum resolved sample threshold and show INSUFFICIENT DATA until it is met.
+- Use rolling and longer-term windows together so one short winning streak does not dominate.
+- Apply a confidence-aware comparison and a cooldown before changing the active strategy.
+- Penalize strategies whose performance is unstable or whose sample is weak.
+- If no strategy has credible positive evidence after costs/payout, select NO TRADE.
+- Never interpret confidence as probability of winning or promise a target win rate.
+- Backtests must be out-of-sample / walk-forward, avoid lookahead, enter at the next tradable price, and include realistic payout/settlement assumptions.
+
+## User control
+
+The user must be able to choose:
+
+- AUTO — selector chooses among eligible strategies using regime and validated performance.
+- MANUAL — user pins one strategy; the selector must not silently replace it.
+- DISABLED — no strategy signals; monitoring/status may continue.
+
+Manual controls must allow the user to choose a strategy independently for FTT/OTC and Forex. A future Telegram interface should expose the current mode, active strategy, available strategies, and a clear confirmation when settings change. The user's manual choice takes precedence over automatic ranking, but hard data-quality and risk gates still apply. The user can return to AUTO at any time.
+
+Suggested future commands/buttons (not implemented here):
+
+- /strategy — show current mode and active strategy
+- /strategy auto
+- /strategy manual <strategy>
+- /strategy list
+- /performance — show strategy results with sample sizes and market/regime breakdown
+
+## Auditability and safety
+
+For every signal, record why the strategy was selected, the detected regime, the relevant performance sample, why alternatives were not selected, and why the result was SIGNAL or NO TRADE. Keep a history of manual overrides and strategy changes.
+
+No martingale, stake escalation, or automatic live order placement is part of this strategy engine. Future execution would require a separate design review and explicit approval.
