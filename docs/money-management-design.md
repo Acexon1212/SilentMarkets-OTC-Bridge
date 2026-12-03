@@ -106,3 +106,10 @@ The first offline module, `money_management.py`, accepts an explicit per-market 
 The money-management API exposes `update_stake_settings()` so a user-facing settings layer can change fixed stake, percentage risk, maximum stake, per-instrument exposure, and daily loss limit. Each update returns a validated configuration; it does not silently persist or transmit settings. The application layer must save OTC and Forex configurations separately and show the active values back to the user before monitoring begins. Fixed stake cannot exceed the configured maximum stake, and maximum stake cannot exceed the instrument exposure cap.
 
 The current Python module is the calculation/configuration layer. A Telegram `/stake` command and dashboard Settings controls still need to be wired to a persistent settings store; do not describe the amounts as changeable from Telegram until that integration is complete.
+
+
+## Currency and account-mode preferences
+
+Stake configurations support USD and NGN. Each market configuration has one selected currency; OTC and Forex can use different currencies. Amounts are never silently converted. Any future conversion display must use an explicitly sourced exchange rate and retain the original amount/currency.
+
+Each configuration also stores an account-mode preference: DEMO or LIVE. In the current implementation, LIVE is deliberately locked: selecting it returns `LIVE_DISABLED` with no stake proposal. This is only a preference field, not a broker account switch, account verification, or authorization to place real orders. The current project has no broker account connection or order execution. A genuine demo/live account selector and any live execution require a separate reviewed integration and explicit approval; no live trading is enabled by this change.
