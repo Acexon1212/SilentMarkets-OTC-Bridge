@@ -13,9 +13,10 @@ from silentmarkets_bridge.storage import JsonlMarketStore
 
 
 class FakeSocket:
-    def __init__(self, messages=()):
+    def __init__(self, messages=(), close_error=None):
         self.messages = list(messages)
         self.closed = False
+        self.close_error = close_error
 
     def __aiter__(self):
         self._iterator = iter(self.messages)
@@ -29,6 +30,8 @@ class FakeSocket:
 
     async def close(self):
         self.closed = True
+        if self.close_error is not None:
+            raise self.close_error
 
 
 class ReadOnlyTickSessionTests(unittest.TestCase):
@@ -71,6 +74,22 @@ class ReadOnlyTickSessionTests(unittest.TestCase):
                 await session._send_allowed(23, {})
             self.assertEqual(self.requests, [])
             await session.stop()
+        asyncio.run(scenario())
+
+
+    def test_receiver_is_cancelled_even_if_socket_close_fails(self):
+        async def scenario():
+            socket = FakeSocket(close_error=RuntimeError("close failed"))
+            session = ReadOnlyTickSession(
+                websocket=socket, request=self.request, adapter=self.adapter,
+                market_type=MarketType.FOREX,
+            )
+            task = session.start()
+            await asyncio.sleep(0)
+            with self.assertRaisesRegex(RuntimeError, "close failed"):
+                await session.stop()
+            self.assertTrue(task.done())
+            self.assertTrue(socket.closed)
         asyncio.run(scenario())
 
     def test_receives_and_stores_event_one_tick(self):
