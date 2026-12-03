@@ -23,9 +23,9 @@ class BollingerBandsTests(unittest.TestCase):
         closes = [100, 100.2, 99.9, 100.1, 100, 100.2, 99.8, 100.1, 100, 100.2,
                   99.9, 100.1, 100, 100.2, 99.8, 100.1, 100, 100.2, 90, 101]
         data = [candle(v - 0.1, v + 0.2, v - 0.2, v) for v in closes]
-        data[-2] = candle(100, 100.1, 89.8, 90)
+        data[-2] = candle(90.2, 90.4, 89.8, 90)
         data[-1] = candle(90.2, 101.2, 90.1, 101)
-        result = evaluate_bollinger_bands(data, period=5, deviations=2)
+        result = evaluate_bollinger_bands(data, period=20, deviations=2)
         self.assertEqual(result.decision, "SETUP")
         self.assertEqual(result.direction, "CALL")
         self.assertEqual(result.entry_reference, "NEXT_TRADABLE_PRICE")
@@ -34,9 +34,9 @@ class BollingerBandsTests(unittest.TestCase):
         closes = [100, 99.8, 100.1, 99.9, 100, 99.8, 100.2, 99.9, 100, 99.8,
                   100.1, 99.9, 100, 99.8, 100.2, 99.9, 100, 99.8, 110, 99]
         data = [candle(v + 0.1, v + 0.2, v - 0.2, v) for v in closes]
-        data[-2] = candle(100, 110.2, 99.9, 110)
+        data[-2] = candle(109.8, 110.2, 109.6, 110)
         data[-1] = candle(109.8, 109.9, 98.8, 99)
-        result = evaluate_bollinger_bands(data, period=5, deviations=2)
+        result = evaluate_bollinger_bands(data, period=20, deviations=2)
         self.assertEqual(result.decision, "SETUP")
         self.assertEqual(result.direction, "PUT")
 
