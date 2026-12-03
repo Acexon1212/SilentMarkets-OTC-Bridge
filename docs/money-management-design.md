@@ -87,3 +87,15 @@ Use walk-forward / out-of-sample evaluation, no lookahead, next-tradable-price e
 - No live stake escalation is enabled by this document.
 - No live order placement, account/balance access, or withdrawals are authorized.
 - Any future live execution requires separate explicit approval of account type, instrument allowlist, stake limits, daily loss cap, stop switch, and audit logging.
+
+
+## Initial implementation contract
+
+The first offline module, `money_management.py`, accepts an explicit per-market configuration and caller-supplied paper-ledger state. It returns a proposed stake or a rejection; it does not fetch balances, infer account equity, query broker payouts, or place orders.
+
+- Fixed Stake and Percentage Risk can return `PAPER_REVIEW_ELIGIBLE` only after all supplied hard limits pass.
+- Anti-Martingale, Paroli, and Compounding return `SIMULATION_ONLY`; their progression calculations are bounded by stake and exposure caps.
+- Martingale, Fibonacci, D'Alembert, and Recovery return `SIMULATION_ONLY` without an execution-eligible stake proposal.
+- OTC and Forex must use separate configuration and ledger instances.
+- A caller must provide a manually configured bankroll and current paper-ledger values. Missing or invalid inputs fail closed.
+- `PAPER_REVIEW_ELIGIBLE` is not an order instruction or authorization for live trading.
