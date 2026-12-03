@@ -19,8 +19,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install project
-        run: python -m pip install --upgrade pip && python -m pip install -e .
+      - name: Install project and pinned Chipa API compatibility dependency
+        run: python -m pip install --upgrade pip && python -m pip install -e . && python -m pip install -r requirements/chipa-compat.txt
       - name: Run preflight
         run: python preflight.py
       - name: Run automated tests
