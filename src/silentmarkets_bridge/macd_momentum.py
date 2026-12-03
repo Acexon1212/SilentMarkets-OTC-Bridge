@@ -60,9 +60,10 @@ def evaluate_macd_momentum(
     """Require a fresh MACD/signal crossover and close-through confirmation."""
     if fast_period < 2 or slow_period <= fast_period or signal_period < 2:
         raise ValueError("invalid MACD periods")
-    required = max(slow_period + signal_period - 1, minimum_candles or slow_period + signal_period - 1)
-    if required < slow_period + signal_period - 1:
+    base_required = slow_period + signal_period - 1
+    if minimum_candles is not None and minimum_candles < base_required:
         raise ValueError("minimum_candles is too small for MACD signal calculation")
+    required = max(base_required, minimum_candles or base_required)
     data = list(candles)
     if len(data) < required:
         return MACDResult("NO_TRADE", None, None, None, None, None, None,
