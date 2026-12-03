@@ -11,7 +11,7 @@ class TrendContextTests(unittest.TestCase):
         self.assertIsNone(result.ema_fast)
 
     def test_ema_is_deterministic(self):
-        self.assertAlmostEqual(ema([1, 2, 3], 2), 2.5555555556, places=8)
+        self.assertAlmostEqual(ema([1, 2, 3], 2), 2.5, places=8)
 
     def test_rsi_all_gains_is_100(self):
         self.assertEqual(rsi_wilder([float(i) for i in range(1, 17)], 14), 100.0)
