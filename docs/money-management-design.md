@@ -1,0 +1,89 @@
+# SilentMarkets trading techniques and money-management library
+
+## Purpose and separation of concerns
+
+This library governs stake sizing and exposure only. It must never choose CALL/PUT or BUY/SELL, alter a signal's direction, or make a weak signal stronger. Signal analysis and money management are separate components.
+
+Every decision should be explainable as:
+
+- Analysis strategy: e.g. Support and Resistance
+- Market/regime: e.g. OTC range-bound
+- Signal: CALL, PUT, BUY, SELL, or NO TRADE
+- Money-management method: e.g. Fixed Stake
+- Risk-gate result: approved, reduced, or rejected
+
+A valid signal can still be rejected by risk controls. A staking progression cannot create a trading edge or increase the underlying probability of a win.
+
+## Technique catalogue
+
+### Conservative baseline methods
+
+1. **Fixed Stake** — use the same pre-set stake for each eligible trade. Simple to audit; it does not eliminate the risk of repeated losses.
+2. **Percentage Risk** — size each position using a configured fraction of a defined bankroll and a valid loss estimate. For fixed-payout products, calculate the amount at risk from the stake and payout terms rather than assuming a Forex-style stop distance.
+
+### Positive-progression methods
+
+3. **Anti-Martingale** — increase stake after wins and reduce/reset after losses, subject to a hard cap.
+4. **Paroli** — a limited positive progression after consecutive wins, with a predefined reset point and maximum progression length.
+5. **Compounding** — periodically recalculate stake from a portion of realised gains; never compound unrealised gains or bypass stake caps.
+
+These methods still increase exposure and must be evaluated against fixed-stake baselines.
+
+### High-risk / research-only methods
+
+6. **Martingale** — increase stake after losses to attempt to recover prior losses. This can escalate exposure rapidly and does not improve signal quality. Simulation-only by default.
+7. **Fibonacci Progression** — change stake according to a Fibonacci sequence after outcomes. Loss sequences can still create large cumulative exposure. Simulation-only by default.
+8. **D'Alembert** — increment stake after losses and decrement after wins according to a configured unit. It does not remove the risk of long losing sequences. Simulation-only by default.
+9. **Recovery Trading** — size a later trade with the intention of recovering previous losses. Treat as a high-risk progression, not a separate source of edge. Simulation-only by default.
+10. **Soros-style progression** — the term is used inconsistently across trading communities. Do not implement until the exact stake formula, reset rule, and exposure calculation are explicitly defined and tested. Do not assume it is equivalent to another named progression.
+
+The catalogue is educational and does not endorse any progression as profitable.
+
+## Modes and user controls
+
+The money-management component should support:
+
+- **AUTO recommendation:** recommend an eligible method based on validated risk constraints and evidence from simulation; never silently enable a high-risk progression.
+- **MANUAL selection:** user chooses an available method separately for FTT/OTC and Forex.
+- **DISABLED:** do not issue trade-size approvals; signals may still be shown as analysis-only if the user has enabled monitoring.
+
+The user should be able to set a maximum stake, maximum exposure per instrument, daily loss limit, maximum consecutive losses, and a stop/pause switch. Changes must be recorded in an audit log. A manual choice cannot override hard safety limits.
+
+## Mandatory risk gates
+
+Before approving any stake:
+
+1. Confirm market type, instrument, account mode, and product payout/contract terms from a trusted source.
+2. Confirm the bankroll value and currency are explicitly configured by the user; do not infer or fetch account balance.
+3. Validate the stake against minimum/maximum limits and available risk budget.
+4. Check daily loss, cumulative exposure, and consecutive-loss stops.
+5. Reject stale, incomplete, or inconsistent market/outcome data.
+6. If payout, loss amount, or contract settlement is unknown, return **INSUFFICIENT DATA — NO STAKE APPROVAL**.
+7. Never increase stake automatically to recover losses.
+8. Never bypass a stop because a signal has a high confidence score.
+
+Default posture: fixed stake or percentage-risk simulation, conservative caps, and no automatic stake escalation. The initial implementation must not read account balances or place orders.
+
+## Evaluation and reporting
+
+Compare each method against a fixed-stake baseline using identical signals and entry/exit assumptions. Keep separate ledgers for FTT/OTC and Forex, and segment results by instrument, strategy, regime, timeframe, and FTT expiry.
+
+Report:
+
+- starting and ending simulated bankroll;
+- wins, losses, unresolved outcomes, and resolved sample size;
+- total stake and maximum stake;
+- net profit/loss and payout-adjusted expectancy where reliable;
+- maximum drawdown, worst losing streak, and peak exposure;
+- number of risk-limit rejections;
+- results by method and market segment.
+
+Use walk-forward / out-of-sample evaluation, no lookahead, next-tradable-price entries, and realistic payout/settlement assumptions. Include fees and payout changes where applicable. Do not compare methods on different signal sets without clearly labeling the difference. Small samples must be marked **INSUFFICIENT DATA**.
+
+## Rollout restrictions
+
+- Start with offline historical simulation, then demo/paper testing.
+- Martingale, Fibonacci, D'Alembert, and recovery progressions remain simulation-only unless a separate safety review and explicit user approval authorizes a narrowly defined change.
+- No live stake escalation is enabled by this document.
+- No live order placement, account/balance access, or withdrawals are authorized.
+- Any future live execution requires separate explicit approval of account type, instrument allowlist, stake limits, daily loss cap, stop switch, and audit logging.
