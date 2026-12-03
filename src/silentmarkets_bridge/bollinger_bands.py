@@ -67,7 +67,7 @@ def evaluate_bollinger_bands(
             raise ValueError("inconsistent OHLC values")
         closes.append(c)
 
-    previous_upper, _, previous_lower = _bands(closes[:-2], period, deviations)
+    previous_upper, _, previous_lower = _bands(closes[:-1][-period:], period, deviations)
     upper, middle, lower = _bands(closes, period, deviations)
     previous, last = data[-2], data[-1]
     previous_close = closes[-2]
