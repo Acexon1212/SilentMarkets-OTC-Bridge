@@ -141,12 +141,17 @@ def select_strategy(
         direction: [name for name, item in eligible.items() if item[0] == direction]
         for direction in ("CALL", "PUT")
     }
+    required_agreement = 1 if mode == "MANUAL" else minimum_agreement
+    if (len(direction_counts["CALL"]) >= required_agreement
+            and len(direction_counts["PUT"]) >= required_agreement):
+        return StrategySelection("NO_TRADE", None, regime, None, (), results,
+                                 None, None, "Conflicting strategy directions; abstaining.")
     winning_direction = max(direction_counts, key=lambda d: len(direction_counts[d]))
     agreeing = direction_counts[winning_direction]
-    if len(agreeing) < minimum_agreement:
+    if len(agreeing) < required_agreement:
         return StrategySelection(
             "NO_TRADE", None, regime, None, tuple(agreeing), results, None, None,
-            f"Insufficient independent agreement: {len(agreeing)} eligible strategy setup(s); require {minimum_agreement}.",
+            f"Insufficient eligible agreement: {len(agreeing)} setup(s); require {required_agreement}.",
         )
     if len(direction_counts["CALL"]) == len(direction_counts["PUT"]) and len(agreeing) < minimum_agreement:
         return StrategySelection("NO_TRADE", None, regime, None, tuple(agreeing), results,
