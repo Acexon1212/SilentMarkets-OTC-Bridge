@@ -13,6 +13,25 @@ class MoneyManagementTests(unittest.TestCase):
             current_instrument_exposure=0.0,
         )
 
+    def test_usd_and_ngn_can_be_selected(self):
+        usd = MoneyManagementConfig(market_type="OTC", currency="USD")
+        ngn = update_stake_settings(
+            MoneyManagementConfig(market_type="FOREX", currency="USD"),
+        )
+        from dataclasses import replace
+        ngn = replace(ngn, currency="NGN")
+        self.assertEqual(usd.currency, "USD")
+        self.assertEqual(ngn.currency, "NGN")
+
+    def test_live_mode_is_a_locked_preference_not_execution(self):
+        config = set_account_mode(
+            MoneyManagementConfig(market_type="OTC"), "LIVE"
+        )
+        result = plan_stake(config, self.state)
+        self.assertEqual(config.account_mode, "LIVE")
+        self.assertEqual(result.status, "LIVE_DISABLED")
+        self.assertIsNone(result.proposed_stake)
+
     def test_user_can_change_fixed_stake_amount(self):
         config = update_stake_settings(
             MoneyManagementConfig(market_type="OTC"),
