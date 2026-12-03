@@ -66,3 +66,17 @@ verified live connection. Keep the current mockable session and offline tests.
 Do not enable a live connection until the user explicitly approves a bounded
 read-only test and the instrument classification and credential-handling plan
 are reviewed. Live trading remains out of scope.
+
+## Local integration added
+
+The branch now includes `ChipaReadOnlyClientSession`. It accepts an already
+constructed client and does not create credentials or a connection during
+construction. Its explicit `start()` method registers the event-1 callback,
+calls the client's `start()`, and subscribes to the requested pair. Its
+`stop()` method unregisters the callback and stops the client. Tests use a
+fake client to verify the allowed call sequence and failure cleanup.
+
+This wrapper is still an offline-tested integration contract, not a live
+connection. The upstream client version must be pinned and reviewed before
+any authenticated test. The client start method also launches its periodic
+event-90 heartbeat task.
