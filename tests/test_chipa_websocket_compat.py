@@ -9,6 +9,7 @@ import unittest
 import warnings
 
 import websockets
+from websockets.exceptions import WebSocketException
 
 
 class ChipaWebSocketCompatibilityTests(unittest.TestCase):
@@ -26,7 +27,7 @@ class ChipaWebSocketCompatibilityTests(unittest.TestCase):
         self.assertTrue(hasattr(protocol, "closed"))
 
     def test_expected_connection_exception_is_available(self):
-        self.assertTrue(hasattr(websockets.exceptions, "WebSocketException"))
+        self.assertTrue(issubclass(WebSocketException, Exception))
 
 
 if __name__ == "__main__":
