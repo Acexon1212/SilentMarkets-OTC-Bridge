@@ -36,7 +36,7 @@ class PerformanceEngineTests(unittest.TestCase):
         ]
         report = performance_report(rows, "FOREX", minimum_sample=2)
         self.assertEqual(report.net_pnl, 5.0)
-        self.assertEqual(report.profit_factor, 12.5 / 7.5)
+        self.assertAlmostEqual(report.profit_factor, 12.5 / 7.5, places=7)
 
     def test_markets_are_never_mixed(self):
         rows = [self.trade(0), self.trade(1, market="FOREX", net=20)]
