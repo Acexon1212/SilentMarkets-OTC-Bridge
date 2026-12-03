@@ -108,3 +108,29 @@ Additional conservative gates:
 These initial regime thresholds and agreement rules are hypotheses, not
 validated trading edges. They must be evaluated separately on clean,
 instrument-specific out-of-sample data for OTC and Forex before any live use.
+
+
+## Signal quality and risk filter (paper-review only)
+
+The first implementation is `src/silentmarkets_bridge/risk_filter.py`.
+It runs after strategy selection and before any future execution integration.
+It checks:
+- the strategy decision is SETUP and direction is valid;
+- signal age is within the configured freshness limit;
+- 14-period ATR as a percentage of the proposed next tradable entry is
+  inside configured volatility bounds;
+- invalidation is on the correct side of entry;
+- invalidation distance does not exceed the configured percentage cap;
+- when a target is explicitly supplied, reward/risk meets the configured
+  minimum and the target lies in the signal direction.
+
+The result is only `PAPER_REVIEW_ELIGIBLE` or `REJECT`. It does not approve a
+stake, access a balance, calculate a bankroll fraction, connect to a broker,
+or place an order. Missing target means reward/risk is not assessed; it is
+never silently assumed. OTC fixed-payout contracts require separate payout
+and expiry settlement modelling rather than blindly applying a Forex stop/
+target ratio.
+
+All thresholds are configurable research hypotheses. Validate them by
+instrument and market type using clean out-of-sample data before considering
+any live application.
