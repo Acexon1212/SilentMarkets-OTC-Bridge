@@ -2,17 +2,17 @@
 
 A small, account-free Python foundation for handling caller-provided market records while keeping OTC and regular Forex data in separate storage paths.
 
-**This project does not connect to Olymp Trade, verify OTC availability, collect live data, or place trades.**
+**This project does not connect to Olymp Trade, verify OTC availability, collect live data, or place trades.** The new Chipa-named adapter is only a local normalization boundary; it is not a live Chipa connector.
 
 ## Status and safety
 
-- The implemented behavior is explicit record validation and local JSON Lines storage.
+- The implemented behavior is explicit record validation, local JSON Lines storage, and a read-only normalization boundary for caller-supplied tick/candle observations.
 - Market category must be supplied explicitly as MarketType.OTC or MarketType.FOREX. The package does not infer a category from symbol names or provide a symbol list.
 - No broker endpoints, credentials, passwords, access tokens, network clients, or trade execution are part of this project.
 - PREFLIGHT_OK means the local Python package structure is importable; it is not evidence of broker connectivity or valid market data.
 - All sample records in tests are synthetic fixtures, not market observations.
 
-The unofficial ChipaDevTeam/OlympTradeAPI repository was reviewed but is not installed or used. Its published market code documents assumptions that have not been verified for this project, and the repository contains account-token examples. No account or live connection was used for this implementation.
+The unofficial ChipaDevTeam/OlympTradeAPI source was reviewed, but its runtime package is not installed or invoked. Its candle request/response details and live tick flow remain unverified for this project. The adapter accepts already-normalized observations only; it does not import the client, open a WebSocket, request account/balance data, or expose trading methods. No account or live connection was used.
 
 ## Requirements and setup
 
@@ -48,7 +48,7 @@ Forex records are written to data/forex/records.jsonl. Do not classify a symbol 
 
 ## Project layout
 
-    src/silentmarkets_bridge/  Record model and category-separated JSONL storage
+    src/silentmarkets_bridge/  Record model, category-separated storage, and read-only normalization boundary
     tests/                     Account-free unittest suite using synthetic fixtures
     .github/workflows/         CI install, preflight, and test workflow
     preflight.py               Local, non-network environment/project checks
@@ -60,4 +60,4 @@ GitHub Actions installs the package, runs preflight, and runs the standard-libra
 
 ## Not implemented yet
 
-A verified data source/adapter, live collector, source-specific parsing, scheduling, retention policy, and end-to-end data verification remain out of scope until the source and OTC classification can be established safely. This project intentionally has no trading functionality.
+A verified transport integration, live collector, Chipa-specific payload parser, scheduling, retention policy, and end-to-end data verification remain out of scope until the source protocol and OTC classification can be established safely. This project intentionally has no trading functionality.
