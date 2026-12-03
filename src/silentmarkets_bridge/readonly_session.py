@@ -106,12 +106,15 @@ class ReadOnlyTickSession:
         if self._stopped:
             return
         self._stopped = True
-        await self._websocket.close()
-        task = self._receiver_task
-        if task is not None and task is not asyncio.current_task():
-            if not task.done():
-                task.cancel()
-            try:
-                await task
-            except asyncio.CancelledError:
-                pass
+        # Always cancel/await the receiver even if websocket.close() raises.
+        try:
+            await self._websocket.close()
+        finally:
+            task = self._receiver_task
+            if task is not None and task is not asyncio.current_task():
+                if not task.done():
+                    task.cancel()
+                try:
+                    await task
+                except asyncio.CancelledError:
+                    pass
