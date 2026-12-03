@@ -99,7 +99,8 @@ class PerformanceEngineTests(unittest.TestCase):
             rows, "OTC", dimensions=("instrument", "strategy"), minimum_sample=2
         )
         self.assertEqual(len(reports), 2)
-        self.assertTrue(all(r.status == "INSUFFICIENT_SAMPLE" for r in reports.values()))
+        self.assertEqual(reports[("EURUSD-OTC", "RSI")].status, "SAMPLE_THRESHOLD_MET")
+        self.assertEqual(reports[("GBPUSD-OTC", "MACD")].status, "INSUFFICIENT_SAMPLE")
         self.assertEqual(sum(r.total_records for r in reports.values()), 3)
 
     def test_grouped_reports_reject_unknown_dimension(self):
