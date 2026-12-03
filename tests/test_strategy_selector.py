@@ -28,6 +28,13 @@ class StrategySelectorTests(unittest.TestCase):
             select_strategy([candle(100, 101, 99, 100)] * 60,
                             market_type="OTC", mode="MANUAL", manual_strategy="MAGIC")
 
+    def test_manual_mode_uses_only_pinned_strategy(self):
+        data = [candle(100, 101, 99, 100) for _ in range(60)]
+        result = select_strategy(data, market_type="OTC", mode="MANUAL",
+                                 manual_strategy="RSI_REVERSAL")
+        self.assertEqual(result.decision, "NO_TRADE")
+        self.assertEqual(set(result.strategy_results), {"RSI_REVERSAL"})
+
     def test_single_setup_is_not_enough(self):
         # Flat data produces no strategy setup; selector must abstain.
         data = [candle(100, 100.2, 99.8, 100) for _ in range(80)]
