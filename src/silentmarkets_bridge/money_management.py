@@ -126,8 +126,10 @@ def plan_stake(config: MoneyManagementConfig, state: MoneyManagementState) -> St
     if state.current_instrument_exposure >= config.max_instrument_exposure:
         reasons.append("instrument exposure limit reached")
 
-    base = config.fixed_stake if method == "FIXED_STAKE" else (
-        state.configured_bankroll * config.risk_percent / 100.0
+    base = (
+        config.fixed_stake
+        if method in {"FIXED_STAKE", "ANTI_MARTINGALE", "PAROLI"}
+        else state.configured_bankroll * config.risk_percent / 100.0
     )
 
     if method == "ANTI_MARTINGALE":
