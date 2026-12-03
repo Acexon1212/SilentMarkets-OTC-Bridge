@@ -13,6 +13,31 @@ class MoneyManagementTests(unittest.TestCase):
             current_instrument_exposure=0.0,
         )
 
+    def test_user_can_change_fixed_stake_amount(self):
+        config = update_stake_settings(
+            MoneyManagementConfig(market_type="OTC"),
+            fixed_stake=1.5, max_stake=2.0,
+        )
+        result = plan_stake(config, self.state)
+        self.assertEqual(config.fixed_stake, 1.5)
+        self.assertEqual(result.proposed_stake, 1.5)
+
+    def test_user_can_change_forex_risk_percentage_independently(self):
+        otc = MoneyManagementConfig(market_type="OTC", fixed_stake=1.0)
+        forex = update_stake_settings(
+            MoneyManagementConfig(market_type="FOREX", method="PERCENTAGE_RISK"),
+            risk_percent=0.75,
+        )
+        self.assertEqual(otc.fixed_stake, 1.0)
+        self.assertEqual(forex.risk_percent, 0.75)
+
+    def test_stake_settings_reject_values_above_caps(self):
+        with self.assertRaises(ValueError):
+            update_stake_settings(
+                MoneyManagementConfig(market_type="OTC"),
+                fixed_stake=3.0, max_stake=2.0,
+            )
+
     def test_fixed_stake_baseline(self):
         result = plan_stake(MoneyManagementConfig(
             market_type="OTC", method="FIXED_STAKE", fixed_stake=1.25,
