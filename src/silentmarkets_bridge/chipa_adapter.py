@@ -14,6 +14,7 @@ from typing import Any, Mapping
 
 from .models import MarketRecord, MarketType
 from .storage import JsonlMarketStore
+from .candle_quality import CandleQualityGate
 
 
 class ChipaMarketDataAdapter:
@@ -67,8 +68,11 @@ class ChipaMarketDataAdapter:
         low: float,
         close: float,
         volume: float | None = None,
+        quality_gate: CandleQualityGate | None = None,
+        timeframe_seconds: int | None = None,
+        received_at: datetime | None = None,
     ):
-        """Store one normalized OHLC candle after basic consistency checks."""
+        """Store a normalized candle; optional gate requires open-time semantics."""
         values = {
             "open": self._validate_number("open", open),
             "high": self._validate_number("high", high),
@@ -83,6 +87,15 @@ class ChipaMarketDataAdapter:
             values["volume"] = self._validate_number("volume", volume)
             if values["volume"] < 0:
                 raise ValueError("volume cannot be negative")
+        if quality_gate is not None:
+            if timeframe_seconds is None:
+                raise ValueError("timeframe_seconds is required when quality_gate is enabled")
+            quality_gate.accept(
+                market_type=market_type, symbol=symbol, open_time=timestamp,
+                timeframe_seconds=timeframe_seconds, open=values["open"],
+                high=values["high"], low=values["low"], close=values["close"],
+                volume=values.get("volume"), received_at=received_at,
+            )
         values.update({"kind": "candle", "source": "chipa_adapter"})
         record = MarketRecord(
             market_type=market_type,
