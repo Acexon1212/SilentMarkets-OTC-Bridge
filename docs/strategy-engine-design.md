@@ -148,3 +148,21 @@ The initial `performance_engine.py` module accepts explicit, already-resolved tr
 - Chronological split sorts records by timestamp and partitions train/test without random shuffling. It is a basic split utility, not yet a full rolling walk-forward runner.
 - A sample threshold is a reporting guard, not proof of statistical significance or a profitable edge.
 - Entry timing, signal generation, trade horizon, and overlap handling must be supplied by a future backtest harness. This module does not infer historical fills or claim no-lookahead performance by itself.
+
+
+### Grouped reporting and walk-forward folds
+
+The performance module now also exposes:
+- `grouped_performance_reports()` to produce separate reports by instrument,
+  strategy/version, regime, timeframe, and OTC expiry. The caller chooses
+  dimensions; OTC and Forex remain hard-partitioned. Small groups remain visible
+  but are marked INSUFFICIENT_SAMPLE.
+- `walk_forward_splits()` to create chronological expanding-origin train/test
+  folds with a configurable record-count embargo gap. The gap is excluded from
+  both training and testing for each fold.
+
+These are evaluation primitives, not a complete backtest runner. The embargo
+must be set based on the longest trade horizon / label overlap in the dataset.
+The functions do not generate signals, simulate fills, or settle historical
+contracts. Results remain dependent on the quality and provenance of supplied
+trade records.
