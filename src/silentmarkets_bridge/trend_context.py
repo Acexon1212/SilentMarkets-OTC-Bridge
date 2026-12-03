@@ -68,9 +68,9 @@ def classify_trend(closes: Sequence[float]) -> TrendContext:
     last = data[-1]
     if last > fast > slow and momentum > 50.0:
         return TrendContext("BULLISH", last, fast, slow, momentum,
-                            "Price is above aligned EMAs; RSI confirms positive but not extreme momentum.")
+                            "Price is above aligned EMAs; RSI confirms positive momentum.")
     if last < fast < slow and momentum < 50.0:
         return TrendContext("BEARISH", last, fast, slow, momentum,
-                            "Price is below aligned EMAs; RSI confirms negative but not extreme momentum.")
+                            "Price is below aligned EMAs; RSI confirms negative momentum.")
     return TrendContext("NEUTRAL", last, fast, slow, momentum,
                         "Trend and momentum conditions are not sufficiently aligned.")
