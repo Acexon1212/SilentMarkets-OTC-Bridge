@@ -5,7 +5,7 @@ research-only simulations and cannot be approved for execution.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import math
 from typing import Literal
 
@@ -160,3 +160,45 @@ def plan_stake(config: MoneyManagementConfig, state: MoneyManagementState) -> St
         False,
         "Paper-review proposal only. Not a live order or trading authorization.",
     )
+
+
+def update_stake_settings(
+    config: MoneyManagementConfig,
+    *,
+    fixed_stake: float | None = None,
+    risk_percent: float | None = None,
+    max_stake: float | None = None,
+    max_instrument_exposure: float | None = None,
+    daily_loss_limit: float | None = None,
+) -> MoneyManagementConfig:
+    """Return a validated updated configuration for this market only.
+
+    Callers persist the returned object in their own settings store. OTC and
+    Forex should each have a separate config. No Telegram or broker I/O occurs.
+    """
+    changes = {
+        name: value for name, value in {
+            "fixed_stake": fixed_stake,
+            "risk_percent": risk_percent,
+            "max_stake": max_stake,
+            "max_instrument_exposure": max_instrument_exposure,
+            "daily_loss_limit": daily_loss_limit,
+        }.items() if value is not None
+    }
+    updated = replace(config, **changes)
+    if updated.market_type not in MARKET_TYPES:
+        raise ValueError("market_type must be explicitly OTC or FOREX")
+    _finite_positive("max_stake", updated.max_stake)
+    _finite_positive("max_instrument_exposure", updated.max_instrument_exposure)
+    _finite_positive("daily_loss_limit", updated.daily_loss_limit)
+    for name, value in (("fixed_stake", updated.fixed_stake),
+                        ("risk_percent", updated.risk_percent)):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)) or value < 0:
+            raise ValueError(f"{name} must be finite and nonnegative")
+    if not 0 < updated.risk_percent <= 100:
+        raise ValueError("risk_percent must be greater than 0 and at most 100")
+    if updated.fixed_stake > updated.max_stake:
+        raise ValueError("fixed_stake cannot exceed max_stake")
+    if updated.max_stake > updated.max_instrument_exposure:
+        raise ValueError("max_stake cannot exceed max_instrument_exposure")
+    return updated
