@@ -84,3 +84,27 @@ Suggested future commands/buttons (not implemented here):
 For every signal, record why the strategy was selected, the detected regime, the relevant performance sample, why alternatives were not selected, and why the result was SIGNAL or NO TRADE. Keep a history of manual overrides and strategy changes.
 
 No martingale, stake escalation, or automatic live order placement is part of this strategy engine. Future execution would require a separate design review and explicit approval.
+
+## Implemented selector safeguards (research stage)
+
+The initial selector implementation is in `src/silentmarkets_bridge/strategy_selector.py`.
+It requires explicit `OTC` or `FOREX` market classification and supports
+`AUTO`, `MANUAL`, and `DISABLED` analysis modes. The initial regime
+classifier uses completed candles, EMA/RSI trend context, and a 10-candle
+directional-efficiency ratio to label TREND, RANGE, MIXED, or
+INSUFFICIENT_DATA.
+
+Additional conservative gates:
+- AUTO requires at least two eligible strategy evaluators to agree on direction.
+- Conflicting eligible CALL and PUT groups cause NO TRADE.
+- Trend-following and MACD are not eligible in RANGE; RSI and Bollinger
+  mean-reversion are not eligible in TREND.
+- MANUAL evaluates only the pinned strategy; it does not silently run another.
+  Manual selection does not bypass data validation or regime eligibility.
+- DISABLED always returns NO TRADE.
+- The selector records each evaluated strategy's SETUP/NO_TRADE result,
+  selected strategy, regime, agreement list, and invalidation reference.
+
+These initial regime thresholds and agreement rules are hypotheses, not
+validated trading edges. They must be evaluated separately on clean,
+instrument-specific out-of-sample data for OTC and Forex before any live use.
