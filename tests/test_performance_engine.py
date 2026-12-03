@@ -2,7 +2,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 
 from silentmarkets_bridge.performance_engine import (
-    TradeResult, chronological_split, performance_report,
+    TradeResult, chronological_split, performance_report, grouped_performance_reports, walk_forward_splits,
 )
 
 
@@ -82,6 +82,45 @@ class PerformanceEngineTests(unittest.TestCase):
         bad = TradeResult(**{**bad.__dict__, "timestamp": datetime(2026, 1, 1)})
         with self.assertRaises(ValueError):
             performance_report([bad], "OTC")
+
+
+    def test_grouped_reports_partition_by_instrument_and_strategy(self):
+        rows = [
+            self.trade(0, outcome="WIN"),
+            self.trade(1, outcome="LOSS"),
+            TradeResult(
+                timestamp=self.start + timedelta(days=2), market_type="OTC",
+                instrument="GBPUSD-OTC", strategy="MACD", strategy_version="1",
+                regime="TREND", timeframe="1m", outcome="WIN", stake=5,
+                payout_rate=0.7, expiry="1m",
+            ),
+        ]
+        reports = grouped_performance_reports(
+            rows, "OTC", dimensions=("instrument", "strategy"), minimum_sample=2
+        )
+        self.assertEqual(len(reports), 2)
+        self.assertTrue(all(r.status == "INSUFFICIENT_SAMPLE" for r in reports.values()))
+        self.assertEqual(sum(r.total_records for r in reports.values()), 3)
+
+    def test_grouped_reports_reject_unknown_dimension(self):
+        with self.assertRaises(ValueError):
+            grouped_performance_reports([self.trade(0)], "OTC", dimensions=("balance",))
+
+    def test_walk_forward_folds_are_chronological_and_apply_gap(self):
+        rows = [self.trade(i) for i in reversed(range(12))]
+        folds = walk_forward_splits(rows, train_size=5, test_size=2, step_size=2, gap=1)
+        self.assertEqual(len(folds), 3)
+        for train, test in folds:
+            self.assertLess(train[-1].timestamp, test[0].timestamp)
+            self.assertEqual((test[0].timestamp - train[-1].timestamp).days, 2)
+        self.assertEqual([r.timestamp.day for r in folds[0][0]], [1, 2, 3, 4, 5])
+        self.assertEqual([r.timestamp.day for r in folds[0][1]], [7, 8])
+
+    def test_walk_forward_rejects_invalid_sizes(self):
+        with self.assertRaises(ValueError):
+            walk_forward_splits([self.trade(0)], 0, 1)
+        with self.assertRaises(ValueError):
+            walk_forward_splits([self.trade(0)], 1, 1, gap=-1)
 
 
 if __name__ == "__main__":
