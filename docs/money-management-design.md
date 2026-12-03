@@ -99,3 +99,10 @@ The first offline module, `money_management.py`, accepts an explicit per-market 
 - OTC and Forex must use separate configuration and ledger instances.
 - A caller must provide a manually configured bankroll and current paper-ledger values. Missing or invalid inputs fail closed.
 - `PAPER_REVIEW_ELIGIBLE` is not an order instruction or authorization for live trading.
+
+
+## User-adjustable stake settings
+
+The money-management API exposes `update_stake_settings()` so a user-facing settings layer can change fixed stake, percentage risk, maximum stake, per-instrument exposure, and daily loss limit. Each update returns a validated configuration; it does not silently persist or transmit settings. The application layer must save OTC and Forex configurations separately and show the active values back to the user before monitoring begins. Fixed stake cannot exceed the configured maximum stake, and maximum stake cannot exceed the instrument exposure cap.
+
+The current Python module is the calculation/configuration layer. A Telegram `/stake` command and dashboard Settings controls still need to be wired to a persistent settings store; do not describe the amounts as changeable from Telegram until that integration is complete.
