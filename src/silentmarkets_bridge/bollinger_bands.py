@@ -43,11 +43,11 @@ def evaluate_bollinger_bands(
     lower band, bullish candle and close above prior candle high.
     Bearish: mirrored conditions at the upper band.
     """
-    required = max(period + 1, minimum_candles or period + 1)
+    required = max(period + 2, minimum_candles or period + 2)
     if period < 2 or not math.isfinite(deviations) or not 0.5 <= deviations <= 4:
         raise ValueError("invalid Bollinger strategy configuration")
-    if required < period + 1:
-        raise ValueError("minimum_candles must be at least period + 1")
+    if required < period + 2:
+        raise ValueError("minimum_candles must be at least period + 2")
     data = list(candles)
     if len(data) < required:
         return BollingerResult("NO_TRADE", None, None, None, None, None, None,
@@ -67,7 +67,7 @@ def evaluate_bollinger_bands(
             raise ValueError("inconsistent OHLC values")
         closes.append(c)
 
-    previous_upper, _, previous_lower = _bands(closes[:-1], period, deviations)
+    previous_upper, _, previous_lower = _bands(closes[:-2], period, deviations)
     upper, middle, lower = _bands(closes, period, deviations)
     previous, last = data[-2], data[-1]
     previous_close = closes[-2]
