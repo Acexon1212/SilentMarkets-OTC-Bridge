@@ -23,6 +23,19 @@ class SupportResistanceTests(unittest.TestCase):
         result = evaluate_support_resistance(data)
         self.assertEqual(result.decision, "NO_TRADE")
 
+    def test_bullish_breakout_and_retest_produces_setup(self):
+        data = [candle(100, 101, 99, 100) for _ in range(24)]
+        data[5] = candle(104, 105, 103, 104)
+        data[12] = candle(104, 105.1, 103, 104)
+        data[-3] = candle(104, 104.5, 103.5, 104)
+        data[-2] = candle(104, 106, 103.8, 105.6)
+        data[-1] = candle(105.1, 105.8, 104.9, 105.5)
+        result = evaluate_support_resistance(data)
+        self.assertEqual(result.decision, "SETUP")
+        self.assertEqual(result.direction, "BULLISH")
+        self.assertAlmostEqual(result.level, 105.05, places=2)
+        self.assertEqual(result.entry_reference, "NEXT_TRADABLE_PRICE")
+
     def test_invalid_ohlc_rejected(self):
         data = [candle(10, 9, 8, 10)] * 20
         with self.assertRaisesRegex(ValueError, "inconsistent"):
